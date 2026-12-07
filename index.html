@@ -268,6 +268,15 @@ footer{font-size:13px;color:var(--soft);border-top:1px solid var(--line);padding
 
 <footer class="wrap">196 countries: the 193 UN member states plus Vatican City, Kosovo and Taiwan. Common short names and spellings are accepted (USA, UK, DRC, Ivory Coast…).</footer>
 
+<script>
+/* visitor stats (GoatCounter): put the site code here, e.g. "countries-baptiste" */
+const GC_CODE="";
+if(GC_CODE&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
+  const g=document.createElement("script");g.async=true;g.src="https://gc.zgo.at/count.js";
+  g.dataset.goatcounter=`https://${GC_CODE}.goatcounter.com/count`;document.head.appendChild(g);
+}
+const gcEvent=(path,title)=>{try{window.goatcounter?.count?.({path,title:title||path,event:true})}catch(e){}};
+</script>
 <script src="countries.js"></script>
 <script>
 {
@@ -370,6 +379,7 @@ function finish(why){
   const b=LS.get(bestKey()),n=found.size,t=Math.round(elapsed);prevBest=b;
   const rec=n>0&&(!b||n>b.n||(n===b.n&&t<b.t));
   if(rec)LS.set(bestKey(),{n,t});
+  gcEvent(`game-${region}-${mode}`,`Game played: ${reg()[1]}, ${mode==="timed"?limit()/60+" min":"unlimited"}`);
   const head=why==="all"?`All ${N} countries in ${fmt(t)}. Perfect!`:why==="time"?`Time's up! You named ${n} of ${N}.`:`You named ${n} of ${N} in ${fmt(t)}.`;
   $("msg").textContent=head+(rec?" New best score!":"")+(n<N?" Missed countries are shown in red.":"");
   $("msg").className=rec||why==="all"?"win":"";
