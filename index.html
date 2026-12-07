@@ -29,8 +29,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--EU);outline-off
 <body>
 
 <style>
-.top{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding-block:34px 14px}
-.by{position:absolute;top:10px;right:max(16px,4vw);margin:0;font-size:13px;font-weight:600;color:var(--soft);white-space:nowrap}
+.top{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding-block:22px 14px}
+.site{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:10px;border-bottom:1px solid var(--line)}
+.site nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.site nav a{flex:none;color:var(--soft);text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;white-space:nowrap}
+.site nav a:hover{color:var(--ink);background:var(--panel)}
+.site nav a[aria-current=page]{color:var(--bg);background:var(--ink)}
+@media(max-width:700px){.site{flex-direction:column-reverse;align-items:stretch;gap:4px}.by{text-align:right}}
+.by{margin:0;font-size:13px;font-weight:600;color:var(--soft);white-space:nowrap}
 .by b{color:var(--ink);font-weight:800}
 h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;font-weight:850;font-stretch:118%;margin:0;text-wrap:balance}
 .sub{margin:6px 0 0;color:var(--soft)}
@@ -44,8 +50,11 @@ h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;font-we
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 @media(max-width:600px){.top{flex-wrap:wrap;align-items:center}.hr{width:100%;justify-content:space-between}}
 </style>
-<header class="wrap top">
+<div class="wrap site">
+  <nav aria-label="Games"><a href="./" aria-current="page">Countries</a><a href="flags.html">Flags</a><a href="capitals.html">Capitals</a><a href="higher.html">Higher or Lower</a><a href="daily.html">Country of the day</a></nav>
   <p class="by">made by <b>Baptiste le GOAT</b></p>
+</div>
+<header class="wrap top">
   <div>
     <h1>Name Every Country</h1>
     <p class="sub" id="sub">How many of the world's 196 countries can you name? Start typing to begin.</p>
@@ -98,7 +107,7 @@ h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;font-we
 #msg{font-weight:700;color:var(--ink)}
 #msg.win{color:var(--NA)}
 @media(max-width:860px){.row{grid-template-columns:minmax(0,1fr) auto auto}.modes{grid-column:1/-1;justify-self:start}.aw{grid-column:1/-1;order:-1}.btns{grid-column:1/-1}}
-@media(max-width:600px){.bar{position:static}.row{grid-template-columns:1fr 1fr;gap:10px}.modes button{min-height:36px}.btns{grid-column:1/-1}.btns .btn{flex:1}.stat{text-align:left}.top{padding-block:38px 10px}}
+@media(max-width:600px){.bar{position:static}.row{grid-template-columns:1fr 1fr;gap:10px}.modes button{min-height:36px}.btns{grid-column:1/-1}.btns .btn{flex:1}.stat{text-align:left}.top{padding-block:14px 10px}}
 </style>
 <section class="bar">
   <div class="wrap">
