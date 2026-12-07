@@ -29,7 +29,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--EU);outline-off
 <body>
 
 <style>
-.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding-block:28px 14px}
+.top{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding-block:34px 14px}
+.by{position:absolute;top:10px;right:max(16px,4vw);margin:0;font-size:13px;font-weight:600;color:var(--soft);white-space:nowrap}
+.by b{color:var(--ink);font-weight:800}
 h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;font-weight:850;font-stretch:118%;margin:0;text-wrap:balance}
 .sub{margin:6px 0 0;color:var(--soft)}
 .icon{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none}
@@ -43,6 +45,7 @@ h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;font-we
 @media(max-width:600px){.top{flex-wrap:wrap;align-items:center}.hr{width:100%;justify-content:space-between}}
 </style>
 <header class="wrap top">
+  <p class="by">made by <b>Baptiste le GOAT</b></p>
   <div>
     <h1>Name Every Country</h1>
     <p class="sub" id="sub">How many of the world's 196 countries can you name? Start typing to begin.</p>
@@ -95,7 +98,7 @@ h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;font-we
 #msg{font-weight:700;color:var(--ink)}
 #msg.win{color:var(--NA)}
 @media(max-width:860px){.row{grid-template-columns:minmax(0,1fr) auto auto}.modes{grid-column:1/-1;justify-self:start}.aw{grid-column:1/-1;order:-1}.btns{grid-column:1/-1}}
-@media(max-width:600px){.bar{position:static}.row{grid-template-columns:1fr 1fr;gap:10px}.modes button{min-height:36px}.btns{grid-column:1/-1}.btns .btn{flex:1}.stat{text-align:left}.top{padding-block:20px 10px}}
+@media(max-width:600px){.bar{position:static}.row{grid-template-columns:1fr 1fr;gap:10px}.modes button{min-height:36px}.btns{grid-column:1/-1}.btns .btn{flex:1}.stat{text-align:left}.top{padding-block:38px 10px}}
 </style>
 <section class="bar">
   <div class="wrap">
