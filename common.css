@@ -114,3 +114,15 @@ footer{font-size:13px;color:var(--soft);border-top:1px solid var(--line);padding
 .tile.x span{color:var(--miss)}
 .dlg .tile{background:var(--bg)}
 @media(max-width:600px){.card{min-height:170px;padding:22px 14px}.prompt .big-flag{width:min(100%,280px)}.top{padding-block:14px 10px}}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ch{display:flex;align-items:center;gap:10px;min-height:62px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:16px;text-align:left;line-height:1.2;transition:background .15s,border-color .15s}
+.ch:hover:not(:disabled){border-color:var(--EU);background:color-mix(in srgb,var(--EU) 8%,var(--card))}
+.ch kbd{flex:none;font:700 12px Archivo,sans-serif;width:24px;height:24px;display:grid;place-items:center;border-radius:6px;background:var(--panel);border:1px solid var(--line);color:var(--soft)}
+.ch:disabled{cursor:default}
+.ch.good{background:var(--ok);border-color:var(--ok);color:#fff}
+.ch.bad{background:var(--miss);border-color:var(--miss);color:#fff}
+.ch.good kbd,.ch.bad kbd{background:rgba(255,255,255,.25);border-color:transparent;color:#fff}
+@media(hover:none){.ch kbd{display:none}}
+.card{padding-top:40px}
+@media(max-width:820px){.side .aw,.side .choices{order:-1}.side .stats{gap:20px}}
+@media(max-width:600px){.prompt .big-flag{width:min(100%,240px)}.card{min-height:0;padding:36px 14px 16px}.ch{min-height:54px;font-size:15px}}

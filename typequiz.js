@@ -3,6 +3,7 @@
 const Q = QUIZ;
 let variant = Q.variants ? Q.variants[0][0] : "", region = "W", mode = "timed", status = "idle";
 let pool = [], queue = [], cur = null, done = [], N = 0, startAt = 0, elapsed = 0, tick = null, skips = 0, wrong = 0, corr = new Map();
+let missedMC = [], streakNow = 0, streakBest = 0, locked = false;
 
 $("app").innerHTML = `
 <section class="ctl">
@@ -18,6 +19,7 @@ $("app").innerHTML = `
     </div>
     <div class="modes" role="group" aria-label="Timer"><button type="button" id="m-timed" aria-pressed="true"></button><button type="button" id="m-free" aria-pressed="false">Unlimited</button></div>
     <div class="aw" id="aw"><input class="field" id="answer" type="text" placeholder="${Q.placeholder}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${Q.placeholder}"><button class="sug" id="sug" type="button" hidden></button></div>
+    <div class="choices" id="choices" role="group" aria-label="Choices" hidden></div>
     <div class="acts"><button class="btn" id="skip" type="button">Skip</button><button class="btn red" id="giveup" type="button" disabled>Give up</button><button class="btn" id="restart" type="button">Restart</button></div>
     <p class="msg" id="msg"></p>
     <p class="best" id="best"></p>
@@ -38,7 +40,9 @@ const label = i => Q.label(i, variant);
 const isOpen = i => pool.includes(i) && !done.includes(i);
 const limit = () => Q.limits[region];
 const rname = () => REGIONS.find(r => r[0] === region)[1];
-const bestKey = () => `nec-${Q.id}${variant ? "-" + variant : ""}-${region}-${mode}`;
+const isMC = () => !!(Q.isChoice && Q.isChoice(variant));
+const keyVar = () => variant && variant !== Q.defaultVariant ? "-" + variant : ""; // the default variant keeps the older record keys
+const bestKey = () => `nec-${Q.id}${keyVar()}-${region}-${mode}`;
 const sug = makeSuggester({ input: $("answer"), chip: $("sug"), wrap: $("aw"), label, onPick: i => pick(i) });
 
 function drawClock(){ $("clock").textContent = mode === "timed" ? fmt(limit() - elapsed) : fmt(elapsed); $("clockLbl").textContent = mode === "timed" ? "time left" : "time"; }
@@ -46,10 +50,32 @@ function showBest(){ const b = LS.get(bestKey()); $("best").textContent = b ? `B
 function showPrompt(){
   $("prompt").innerHTML = cur == null ? "" : Q.prompt(cur, variant);
   $("left").textContent = status === "over" ? "" : `${queue.length} left`;
+  if (!isMC()) return;
+  if (cur == null || status === "over"){ $("choices").innerHTML = ""; return; }
+  const near = COUNTRIES.map((c,i) => i).filter(i => i !== cur && CONT_OF(i) === CONT_OF(cur));
+  const opts = shuffle([cur, ...shuffle(near).slice(0, 3)]);
+  $("choices").innerHTML = opts.map((i, k) => `<button type="button" class="ch" data-i="${i}"><kbd>${k+1}</kbd><span>${esc(Q.choiceLabel(i))}</span></button>`).join("");
+}
+function choose(btn){
+  if (locked || !btn) return;
+  if (status === "idle") start();
+  if (status !== "playing") return;
+  locked = true;
+  const i = +btn.dataset.i, right = i === cur;
+  $("choices").querySelectorAll(".ch").forEach(b => { b.disabled = true; if (+b.dataset.i === cur) b.classList.add("good"); });
+  if (right){ done.push(cur); streakNow++; streakBest = Math.max(streakBest, streakNow); $("msg").textContent = `✓ ${Q.after(cur, variant)}`; $("msg").className = "msg good"; flash("ok"); }
+  else { btn.classList.add("bad"); wrong++; missedMC.push(cur); streakNow = 0; $("msg").textContent = `✗ It was ${Q.choiceLabel(cur)}`; $("msg").className = "msg bad"; flash("shake"); }
+  queue.shift(); paintGrid();
+  setTimeout(() => {
+    locked = false;
+    if (status !== "playing") return;
+    if (!queue.length) return finish(missedMC.length ? "end" : "all");
+    cur = queue[0]; showPrompt();
+  }, right ? 450 : 1200);
 }
 function tile(i, miss){ return `<div class="tile${miss ? " x" : ""}">${flagImg(i, 32)}<span>${Q.tile(i, variant)}</span></div>`; }
 function paintGrid(){
-  const missed = status === "over" ? pool.filter(i => !done.includes(i)) : [];
+  const missed = status === "over" ? pool.filter(i => !done.includes(i)) : isMC() ? missedMC : [];
   $("grid").innerHTML = done.slice().reverse().map(i => tile(i)).join("") + missed.map(i => tile(i, true)).join("");
   $("count").textContent = `${done.length}/${N}`;
   $("score").textContent = `${done.length}/${N}`;
@@ -61,7 +87,9 @@ function reset(){
   N = pool.length; queue = shuffle(pool); cur = queue[0]; done = []; elapsed = 0; skips = 0; wrong = 0; corr = new Map();
   const a = $("answer"); a.disabled = false; a.value = "";
   $("giveup").disabled = true; $("skip").disabled = false; $("ov").hidden = true;
-  $("msg").textContent = "Start typing to begin. Press Enter on an empty box to skip."; $("msg").className = "msg";
+  missedMC = []; streakNow = 0; streakBest = 0; locked = false;
+  $("aw").hidden = isMC(); $("skip").hidden = isMC(); $("choices").hidden = !isMC();
+  $("msg").textContent = isMC() ? "Pick the right country to begin. Keys 1 to 4 work too." : "Start typing to begin. Press Enter on an empty box to skip."; $("msg").className = "msg";
   $("m-timed").textContent = `${limit()/60} minutes`;
   showPrompt(); paintGrid(); drawClock(); showBest();
 }
@@ -98,8 +126,10 @@ function finish(why){
   /* stats */
   $("st-h").textContent = why === "all" ? "Perfect game!" : why === "time" ? "Time's up!" : "Game over";
   $("st-sub").textContent = `${Q.name}${variant ? " · " + Q.variants.find(v => v[0] === variant)[1] : ""} · ${rname()} · ${mode === "timed" ? limit()/60 + " minutes" : "Unlimited"}` + (rec ? " · New best score!" : b ? ` · Your best: ${b.n}/${N} in ${fmt(b.t)}` : "");
-  $("st-badge").hidden = !(corr.size === 0 && n >= Math.max(3, Math.ceil(N/4)));
-  const k = [[`${n}/${N}`, `correct (${Math.round(100*n/N)}%)`], [fmt(t), mode === "timed" ? `used, ${fmt(limit() - t)} left` : "total time"],
+  $("st-badge").hidden = isMC() || !(corr.size === 0 && n >= Math.max(3, Math.ceil(N/4)));
+  const k = isMC() ? [[`${n}/${N}`, `correct (${Math.round(100*n/N)}%)`], [fmt(t), mode === "timed" ? `used, ${fmt(limit() - t)} left` : "total time"],
+    [n ? (n/(t/60)).toFixed(1) : "0", "per minute"], [String(wrong), wrong === 1 ? "wrong answer" : "wrong answers"],
+    [n + wrong ? Math.round(100 * n / (n + wrong)) + "%" : "–", "accuracy"], [String(streakBest), "best run in a row"]] : [[`${n}/${N}`, `correct (${Math.round(100*n/N)}%)`], [fmt(t), mode === "timed" ? `used, ${fmt(limit() - t)} left` : "total time"],
     [n ? (n/(t/60)).toFixed(1) : "0", "per minute"], [String(skips), skips === 1 ? "skip" : "skips"],
     [String(wrong), wrong === 1 ? "wrong answer" : "wrong answers"], [String(corr.size), corr.size === 1 ? "spelling correction" : "spelling corrections"]];
   $("st-k").innerHTML = k.map(([a,b]) => `<div class="kpi"><b>${a}</b><span>${b}</span></div>`).join("");
@@ -131,6 +161,11 @@ $("answer").addEventListener("keydown", e => {
   flash("shake");
 });
 $("skip").addEventListener("click", skip);
+$("choices").addEventListener("click", e => choose(e.target.closest(".ch")));
+document.addEventListener("keydown", e => {
+  if (!isMC() || !$("ov").hidden || e.target.closest("input,textarea")) return;
+  if (/^[1-4]$/.test(e.key)) choose($("choices").querySelectorAll(".ch")[+e.key - 1]);
+});
 $("giveup").addEventListener("click", () => finish("gaveup"));
 $("restart").addEventListener("click", () => { reset(); $("answer").focus(); });
 $("m-timed").addEventListener("click", () => { mode = "timed"; $("m-timed").setAttribute("aria-pressed", true); $("m-free").setAttribute("aria-pressed", false); reset(); $("answer").focus(); });
