@@ -103,7 +103,7 @@ function bearing(a, b){ const [la1, lo1] = fact(a).ll.map(rad), [la2, lo2] = fac
 const prox = d => Math.max(0, Math.round(100 * (1 - d / 20015)));
 const ARROWS = ["⬆️","↗️","➡️","↘️","⬇️","↙️","⬅️","↖️"];
 
-fetch("map.json").then(r => r.json()).then(m => {
+fetch("map.json?v=1796682741").then(r => r.json()).then(m => {
   map = m;
   const pool = COUNTRIES.map((c,i) => i).filter(i => m.c[i].d && m.c[i].a >= 30);
   answer = shuffle(pool, seeded(20261207))[(dayNum - 1 + pool.length * 1000) % pool.length];

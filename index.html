@@ -333,7 +333,7 @@ function buildMap(){
   map.c.forEach((s,i)=>{if(s.s&&inReg(i))h+=`<circle class="c" id="d${i}" data-i="${i}" style="--k:var(--${COUNTRIES[i][1]})" cx="${s.x}" cy="${s.y}" r="${r}"/>`});
   $("map").innerHTML=h;
 }
-fetch("map.json").then(r=>r.json()).then(m=>{map=m;$("load").remove();buildMap();paint()})
+fetch("map.json?v=1796682741").then(r=>r.json()).then(m=>{map=m;$("load").remove();buildMap();paint()})
   .catch(()=>{$("load").textContent="The map could not load. The quiz still works below."});
 
 const mapEls=i=>[$("p"+i),$("d"+i)].filter(Boolean);
