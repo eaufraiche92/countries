@@ -105,6 +105,7 @@ h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;font-we
 .btn:disabled{opacity:.4;cursor:default}
 .info{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin-top:8px;font-size:14px;color:var(--soft);min-height:21px}
 #msg{font-weight:700;color:var(--ink)}
+#msg.dup{color:light-dark(#9a5a00,#f5b23d)}
 #msg.win{color:var(--NA)}
 @media(max-width:860px){.row{grid-template-columns:minmax(0,1fr) auto auto}.modes{grid-column:1/-1;justify-self:start}.aw{grid-column:1/-1;order:-1}.btns{grid-column:1/-1}}
 @media(max-width:600px){.bar{position:static}.row{grid-template-columns:1fr 1fr;gap:10px}.modes button{min-height:36px}.btns{grid-column:1/-1}.btns .btn{flex:1}.stat{text-align:left}.top{padding-block:14px 10px}}
@@ -173,6 +174,8 @@ h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;font-we
 .one ol{columns:4 160px;column-gap:18px}
 .one li{break-inside:avoid}
 .col li.pop{animation:pop .7s ease-out}
+.col li.dupe{animation:dupe 1.2s ease-out}
+@keyframes dupe{0%{background:color-mix(in srgb,var(--AF) 50%,transparent)}100%{background:transparent}}
 footer{font-size:13px;color:var(--soft);border-top:1px solid var(--line);padding-block:16px 28px}
 </style>
   <section class="table" id="table" aria-label="Countries by continent"></section>
@@ -452,7 +455,15 @@ $("answer").addEventListener("input",e=>{
   if(status==="idle")start();
   if(status!=="playing")return;
   const i=keys.get(v);
-  if(i==null||found.has(i))return;
+  if(i==null)return;
+  if(found.has(i)){
+    // already named: say so, unless this could still become another name (Niger → Nigeria)
+    const more=allKeys.some(k=>{const j=keys.get(k);return k!==v&&k.startsWith(v)&&j!==i&&inReg(j)&&!found.has(j)});
+    if(!more){$("msg").textContent=`${COUNTRIES[i][0]} is already on your list.`;$("msg").className="dup";e.target.value="";hideSug();
+      const li=$("r"+i);if(li){li.classList.remove("dupe");void li.offsetWidth;li.classList.add("dupe")}
+      mapEls(i).forEach(el=>{el.classList.remove("pop");void el.getBoundingClientRect();el.classList.add("pop")});}
+    return;
+  }
   // wait a moment if this could be the start of another name (Niger → Nigeria, Dominica → Dominican Republic)
   const longer=allKeys.some(k=>{const j=keys.get(k);return k!==v&&k.startsWith(v)&&j!==i&&inReg(j)&&!found.has(j)});
   if(!inReg(i)){if(!longer){$("msg").textContent=`${COUNTRIES[i][0]} is not in ${reg()[1]}.`;$("msg").className=""}return}
