@@ -146,6 +146,15 @@ h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;font-we
 #map .out{fill:var(--other)}
 #map .pop{animation:pop .7s ease-out}
 @keyframes pop{0%{opacity:.3}100%{opacity:1}}
+#map{touch-action:none;cursor:default}
+.mapbox.zoomed #map{cursor:grab}
+.mapbox.dragging #map{cursor:grabbing}
+.zoom{position:absolute;right:12px;top:12px;display:grid;gap:6px}
+.zoom button{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:22px;font-weight:700;line-height:1;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.zoom button:disabled{opacity:.4;cursor:default}
+.zoom svg{width:18px;height:18px}
+.mapbox:not(.zoomed) #z-reset{display:none}
+@media(max-width:600px){.zoom{right:8px;top:8px;gap:4px}.zoom button{width:34px;height:34px;font-size:19px}}
 .tip{position:absolute;left:12px;bottom:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:14px;font-weight:600;pointer-events:none}
 .tip:empty{display:none}
 .load{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);font-size:14px}
@@ -155,6 +164,11 @@ h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;font-we
     <div class="load" id="load">Loading map…</div>
     <svg id="map" viewBox="0 0 1000 444" role="img" aria-label="World map of countries named so far"></svg>
     <div class="tip" id="tip"></div>
+    <div class="zoom" role="group" aria-label="Map zoom">
+      <button type="button" id="z-in" aria-label="Zoom in">+</button>
+      <button type="button" id="z-out" aria-label="Zoom out">&minus;</button>
+      <button type="button" id="z-reset" aria-label="Show the whole map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
   </div>
 
 <style>
@@ -328,7 +342,7 @@ function buildMap(){
     if(w/h<A){const nw=h*A;x-=(nw-w)/2;w=nw}else{const nh=w/A;y-=(nh-h)/2;h=nh}
     vb=[x,y,w,h].map(v=>+v.toFixed(1));
   }
-  $("map").setAttribute("viewBox",vb.join(" "));
+  base=vb.slice();view=vb.slice();
   $("mapbox").style.aspectRatio=`${vb[2]}/${vb[3]}`;
   const r=(3.2*vb[2]/1000).toFixed(2);
   let h=`<path class="o" d="${map.o}"/>`;
@@ -336,11 +350,53 @@ function buildMap(){
     h+=inReg(i)?`<path class="c" id="p${i}" data-i="${i}" style="--k:var(--${COUNTRIES[i][1]})" d="${s.d}"/>`:`<path class="out" d="${s.d}"/>`});
   map.c.forEach((s,i)=>{if(s.s&&inReg(i))h+=`<circle class="c" id="d${i}" data-i="${i}" style="--k:var(--${COUNTRIES[i][1]})" cx="${s.x}" cy="${s.y}" r="${r}"/>`});
   $("map").innerHTML=h;
+  applyView();
 }
 fetch("map.json?v=1796733165").then(r=>r.json()).then(m=>{map=m;$("load").remove();buildMap();paint()})
   .catch(()=>{$("load").textContent="The map could not load. The quiz still works below."});
 
 const mapEls=i=>[$("p"+i),$("d"+i)].filter(Boolean);
+
+/* zoom and pan: mouse wheel, drag, double-click, pinch on phones, and the +/- buttons */
+let base=[0,0,1000,444],view=base.slice();
+const MAXZ=14;
+function applyView(){
+  const z=base[2]/view[2];
+  view[0]=Math.min(Math.max(view[0],base[0]),base[0]+base[2]-view[2]);
+  view[1]=Math.min(Math.max(view[1],base[1]),base[1]+base[3]-view[3]);
+  $("map").setAttribute("viewBox",view.map(v=>+v.toFixed(2)).join(" "));
+  const r=(3.2*view[2]/1000).toFixed(3);
+  $("map").querySelectorAll("circle").forEach(c=>c.setAttribute("r",r));
+  $("mapbox").classList.toggle("zoomed",z>1.01);
+  $("z-out").disabled=z<=1.01;$("z-in").disabled=z>=MAXZ-.01;
+}
+function zoomAt(f,cx,cy){ // f>1 zooms in, (cx,cy) in map units stays put
+  const z=base[2]/view[2],nz=Math.min(MAXZ,Math.max(1,z*f)),k=z/nz;
+  const w=view[2]*k,h=view[3]*k;
+  view=[cx-(cx-view[0])*k,cy-(cy-view[1])*k,w,h];applyView();
+}
+function toMap(clientX,clientY){const r=$("map").getBoundingClientRect();return [view[0]+(clientX-r.left)/r.width*view[2],view[1]+(clientY-r.top)/r.height*view[3]]}
+const centre=()=>[view[0]+view[2]/2,view[1]+view[3]/2];
+$("z-in").addEventListener("click",()=>zoomAt(1.8,...centre()));
+$("z-out").addEventListener("click",()=>zoomAt(1/1.8,...centre()));
+$("z-reset").addEventListener("click",()=>{view=base.slice();applyView()});
+$("map").addEventListener("wheel",e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*(e.deltaMode?0.05:0.0018)),...toMap(e.clientX,e.clientY))},{passive:false});
+$("map").addEventListener("dblclick",e=>{e.preventDefault();zoomAt(e.shiftKey?1/2:2,...toMap(e.clientX,e.clientY))});
+const pts=new Map();let pinch=null;
+$("map").addEventListener("pointerdown",e=>{
+  pts.set(e.pointerId,[e.clientX,e.clientY]);$("map").setPointerCapture(e.pointerId);
+  if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])}}
+});
+$("map").addEventListener("pointermove",e=>{
+  if(!pts.has(e.pointerId))return;
+  const prev=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2&&pinch){const [a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    if(pinch.d>0)zoomAt(d/pinch.d,...toMap((a[0]+b[0])/2,(a[1]+b[1])/2));pinch.d=d;return}
+  if(pts.size===1&&base[2]/view[2]>1.01){const r=$("map").getBoundingClientRect();
+    view[0]-=(e.clientX-prev[0])/r.width*view[2];view[1]-=(e.clientY-prev[1])/r.height*view[3];applyView();$("mapbox").classList.add("dragging")}
+});
+const endPt=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size)$("mapbox").classList.remove("dragging")};
+$("map").addEventListener("pointerup",endPt);$("map").addEventListener("pointercancel",endPt);
 $("map").addEventListener("mouseover",e=>{const i=e.target.dataset?.i;
   $("tip").textContent=(i!=null&&(found.has(+i)||status==="over"))?COUNTRIES[i][0]:""});
 $("map").addEventListener("mouseleave",()=>{$("tip").textContent=""});
