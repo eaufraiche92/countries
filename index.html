@@ -289,7 +289,8 @@ if(GC_CODE&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
 }
 const gcEvent=(path,title)=>{try{window.goatcounter?.count?.({path,title:title||path,event:true})}catch(e){}};
 </script>
-<script src="countries.js?v=1796682741"></script>
+<script src="confirm.js?v=1796733165"></script>
+<script src="countries.js?v=1796733165"></script>
 <script>
 {
 const CONT=[["AF","Africa"],["EU","Europe"],["AS","Asia"],["NA","North America"],["SA","South America"],["OC","Oceania"]];
@@ -336,7 +337,7 @@ function buildMap(){
   map.c.forEach((s,i)=>{if(s.s&&inReg(i))h+=`<circle class="c" id="d${i}" data-i="${i}" style="--k:var(--${COUNTRIES[i][1]})" cx="${s.x}" cy="${s.y}" r="${r}"/>`});
   $("map").innerHTML=h;
 }
-fetch("map.json?v=1796682741").then(r=>r.json()).then(m=>{map=m;$("load").remove();buildMap();paint()})
+fetch("map.json?v=1796733165").then(r=>r.json()).then(m=>{map=m;$("load").remove();buildMap();paint()})
   .catch(()=>{$("load").textContent="The map could not load. The quiz still works below."});
 
 const mapEls=i=>[$("p"+i),$("d"+i)].filter(Boolean);
@@ -478,11 +479,16 @@ $("answer").addEventListener("keydown",e=>{
   if(i!=null&&!found.has(i)&&inReg(i))accept(i);
   else if(sugIdx!=null)accept(sugIdx,true);
 });
-$("giveup").addEventListener("click",()=>finish("gaveup"));
-$("restart").addEventListener("click",()=>{reset();$("answer").focus()});
-$("m-timed").addEventListener("click",()=>{setMode("timed");$("answer").focus()});
-$("m-free").addEventListener("click",()=>{setMode("free");$("answer").focus()});
-REG.forEach(([k])=>$("g-"+k).addEventListener("click",()=>{setRegion(k);$("answer").focus()}));
+/* ask before ending a game in progress */
+const ASK={giveup:["Give up?","The game ends now and the countries you missed are shown in red.","Give up"],
+  restart:["Restart?","Your current game will be lost.","Restart"],
+  change:["Start a new game?","Changing this starts a new game. Your current game will be lost.","New game"]};
+const sure=kind=>status==="playing"?askConfirm(...ASK[kind]):Promise.resolve(true);
+$("giveup").addEventListener("click",async()=>{if(await sure("giveup"))finish("gaveup")});
+$("restart").addEventListener("click",async()=>{if(!await sure("restart"))return;reset();$("answer").focus()});
+$("m-timed").addEventListener("click",async()=>{if(mode==="timed"||!await sure("change"))return;setMode("timed");$("answer").focus()});
+$("m-free").addEventListener("click",async()=>{if(mode==="free"||!await sure("change"))return;setMode("free");$("answer").focus()});
+REG.forEach(([k])=>$("g-"+k).addEventListener("click",async()=>{if(k===region||!await sure("change"))return;setRegion(k);$("answer").focus()}));
 
 
 /* end-of-game statistics */

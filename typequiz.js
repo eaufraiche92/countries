@@ -166,12 +166,17 @@ document.addEventListener("keydown", e => {
   if (!isMC() || !$("ov").hidden || e.target.closest("input,textarea")) return;
   if (/^[1-4]$/.test(e.key)) choose($("choices").querySelectorAll(".ch")[+e.key - 1]);
 });
-$("giveup").addEventListener("click", () => finish("gaveup"));
-$("restart").addEventListener("click", () => { reset(); $("answer").focus(); });
-$("m-timed").addEventListener("click", () => { mode = "timed"; $("m-timed").setAttribute("aria-pressed", true); $("m-free").setAttribute("aria-pressed", false); reset(); $("answer").focus(); });
-$("m-free").addEventListener("click", () => { mode = "free"; $("m-timed").setAttribute("aria-pressed", false); $("m-free").setAttribute("aria-pressed", true); reset(); $("answer").focus(); });
-$("regions").addEventListener("click", e => { const b = e.target.closest("[data-r]"); if (!b) return; region = b.dataset.r; syncPills(); reset(); $("answer").focus(); });
-if (Q.variants) $("variants").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; variant = b.dataset.v; syncPills(); reset(); $("answer").focus(); });
+/* ask before ending a game in progress */
+const ASK = {giveup:["Give up?","The game ends now and the ones you missed are shown in red.","Give up"],
+  restart:["Restart?","Your current game will be lost.","Restart"],
+  change:["Start a new game?","Changing this starts a new game. Your current game will be lost.","New game"]};
+const sure = kind => status === "playing" ? askConfirm(...ASK[kind]) : Promise.resolve(true);
+$("giveup").addEventListener("click", async () => { if (await sure("giveup")) finish("gaveup"); });
+$("restart").addEventListener("click", async () => { if (!await sure("restart")) return; reset(); $("answer").focus(); });
+$("m-timed").addEventListener("click", async () => { if (mode === "timed" || !await sure("change")) return; mode = "timed"; $("m-timed").setAttribute("aria-pressed", true); $("m-free").setAttribute("aria-pressed", false); reset(); $("answer").focus(); });
+$("m-free").addEventListener("click", async () => { if (mode === "free" || !await sure("change")) return; mode = "free"; $("m-timed").setAttribute("aria-pressed", false); $("m-free").setAttribute("aria-pressed", true); reset(); $("answer").focus(); });
+$("regions").addEventListener("click", async e => { const b = e.target.closest("[data-r]"); if (!b || b.dataset.r === region || !await sure("change")) return; region = b.dataset.r; syncPills(); reset(); $("answer").focus(); });
+if (Q.variants) $("variants").addEventListener("click", async e => { const b = e.target.closest("[data-v]"); if (!b || b.dataset.v === variant || !await sure("change")) return; variant = b.dataset.v; syncPills(); reset(); $("answer").focus(); });
 function syncPills(){
   document.querySelectorAll("#regions [data-r]").forEach(b => b.setAttribute("aria-pressed", b.dataset.r === region));
   document.querySelectorAll("#variants [data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === variant));
